@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Color Blindness Simulator</title>
+<style>
+body{font-family:Arial;background:#0f172a;color:#fff;margin:0;padding:20px}
+.wrap{max-width:1100px;margin:auto}.top{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+canvas{max-width:100%;border:1px solid #555;background:#fff}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+label{display:block;margin:8px 0}.card{background:#1e293b;padding:15px;border-radius:12px}
+button,select,input{padding:10px;border-radius:8px}
+</style></head><body><div class="wrap">
+<h2>Color Vision Deficiency Simulator</h2>
+<div class="top">
+<input type="file" id="file" accept="image/*">
+<select id="mode">
+<option>Original</option><option>Protanopia</option><option>Deuteranopia</option><option>Tritanopia</option><option>Achromatopsia</option>
+</select>
+<button id="download">Download</button>
+</div>
+<div class="grid">
+<div class="card"><h3>Original</h3><canvas id="c1"></canvas></div>
+<div class="card"><h3>Simulation</h3><canvas id="c2"></canvas></div>
+</div></div>
+<script>
+const c1=document.getElementById('c1'),c2=document.getElementById('c2');
+const x1=c1.getContext('2d'),x2=c2.getContext('2d');
+let img=new Image();
+const mats={
+Protanopia:[[0.567,0.433,0],[0.558,0.442,0],[0,0.242,0.758]],
+Deuteranopia:[[0.625,0.375,0],[0.7,0.3,0],[0,0.3,0.7]],
+Tritanopia:[[0.95,0.05,0],[0,0.433,0.567],[0,0.475,0.525]]
+};
+file.onchange=e=>{
+const f=e.target.files[0];if(!f)return;
+const r=new FileReader();
+r.onload=ev=>{img.onload=draw;img.src=ev.target.result};r.readAsDataURL(f);
+};
+mode.onchange=draw;
+function draw(){
+if(!img.src)return;
+[c1,c2].forEach(c=>{c.width=img.width;c.height=img.height;});
+x1.drawImage(img,0,0);x2.drawImage(img,0,0);
+let d=x2.getImageData(0,0,c2.width,c2.height),a=d.data,m=mode.value;
+for(let i=0;i<a.length;i+=4){
+let r=a[i],g=a[i+1],b=a[i+2];
+if(m==="Achromatopsia"){let y=.299*r+.587*g+.114*b;r=g=b=y;}
+else if(m!=="Original"){
+let M=mats[m];
+let nr=M[0][0]*r+M[0][1]*g+M[0][2]*b;
+let ng=M[1][0]*r+M[1][1]*g+M[1][2]*b;
+let nb=M[2][0]*r+M[2][1]*g+M[2][2]*b;
+r=nr;g=ng;b=nb;
+}
+a[i]=Math.min(255,r);a[i+1]=Math.min(255,g);a[i+2]=Math.min(255,b);
+}
+x2.putImageData(d,0,0);
+}
+download.onclick=()=>{
+const a=document.createElement('a');a.href=c2.toDataURL('image/png');a.download='simulation.png';a.click();
+};
+</script></body></html>
